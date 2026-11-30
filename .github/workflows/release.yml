@@ -37,7 +37,7 @@ jobs:
         run: bash scripts/build_release.sh --skip-tests
 
       - name: Publicar release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
