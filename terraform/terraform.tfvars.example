@@ -1,0 +1,14 @@
+# Copie para terraform.tfvars e ajuste.
+pc_ips = [
+  "192.168.1.10",
+  "192.168.1.11",
+  "192.168.1.12",
+]
+
+ssh_user             = "validator"
+ssh_private_key_path = "~/.ssh/validator_ed25519"
+ssh_port             = 22
+require_all_valid    = false
+min_ram_gb           = 8
+min_disk_gb          = 20
+min_cpu_cores        = 2

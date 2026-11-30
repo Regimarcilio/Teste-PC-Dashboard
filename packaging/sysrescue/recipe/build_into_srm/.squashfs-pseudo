@@ -1,0 +1,4 @@
+# Pseudo-arquivos do mksquashfs: força dono/modo dentro do SRM,
+# permitindo construir o ISO sem root.
+/opt/validator/validate-preinstall m 755 root root
+/opt/validator/validate-preinstall.sha256 m 644 root root

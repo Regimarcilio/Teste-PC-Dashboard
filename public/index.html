@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validador de Pré-Instalação v2.0.0</title>
+  <meta name="description" content="Validador de pré-instalação de hardware e software para implantação em massa" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --err: #f85149;
+      --info: #58a6ff;
+      --accent: #2f81f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .badge-ok { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
+    .badge-warn { color: var(--warn); border-color: rgba(210, 153, 34, 0.4); }
+    .badge-err { color: var(--err); border-color: rgba(248, 81, 73, 0.4); }
+    .badge-info { color: var(--info); border-color: rgba(88, 166, 255, 0.4); }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      gap: 20px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .panel {
+      display: none;
+      gap: 20px;
+    }
+    .panel.active {
+      display: grid;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+    .checkbox-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+      font-size: 0.85rem;
+    }
+    .checkbox-row label {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .verdict-bar {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .subtabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .hidden { display: none; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Validador de Pré-Instalação / Pre-Install Validator</h1>
+      <p>Gates críticos, detecção bare-metal, JSON schema 2.0, Terraform external &amp; simulação determinística</p>
+    </div>
+    <span class="badge badge-info">v2.0.0 · Schema 2.0</span>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="validate">Validação (Host / Bare-metal)</button>
+      <button class="tab-btn" data-tab="simulate">Simulação em Massa</button>
+      <button class="tab-btn" data-tab="reports">Relatórios Recebidos (/validation)</button>
+    </div>
+
+    <section id="tab-validate" class="panel active">
+      <div class="card">
+        <h2>Configuração da Validação</h2>
+        <div class="grid-form">
+          <label>
+            Modo (--mode)
+            <select id="val-mode">
+              <option value="host">host (SO em execução)</option>
+              <option value="baremetal">baremetal (/proc, /sys, dmidecode)</option>
+              <option value="auto">auto</option>
+            </select>
+          </label>
+          <label>
+            RAM mínima (GB)
+            <input id="val-ram" type="number" step="0.5" min="0" value="8" />
+          </label>
+          <label>
+            Disco mínimo (GB)
+            <input id="val-disk" type="number" step="1" min="0" value="20" />
+          </label>
+          <label>
+            CPU mínima (núcleos)
+            <input id="val-cpu" type="number" step="1" min="0" value="2" />
+          </label>
+          <label>
+            Ponto de montagem (--path)
+            <input id="val-path" type="text" value="/" />
+          </label>
+          <label>
+            Disco alvo (--disk-device)
+            <input id="val-disk-device" type="text" placeholder="auto (ex: sda, nvme0n1)" />
+          </label>
+        </div>
+
+        <div class="checkbox-row">
+          <label><input id="val-skip-optional" type="checkbox" /> Pular opcionais (--skip-optional)</label>
+          <label><input id="val-use-custom-hw" type="checkbox" /> Injetar hardware customizado (teste de gate)</label>
+        </div>
+
+        <div id="custom-hw-box" class="grid-form hidden">
+          <label>
+            Hardware RAM (GB)
+            <input id="hw-ram" type="number" step="0.01" min="0" value="7.63" />
+          </label>
+          <label>
+            Hardware Disco (GB)
+            <input id="hw-disk" type="number" step="0.1" min="0" value="476.95" />
+          </label>
+          <label>
+            Hardware CPU (núcleos)
+            <input id="hw-cpu" type="number" step="1" min="0" value="2" />
+          </label>
+          <label>
+            Tipo de Disco
+            <select id="hw-disk-type">
+              <option value="SSD">SSD</option>
+              <option value="HDD">HDD</option>
+              <option value="unknown">unknown</option>
+            </select>
+          </label>
+          <label>
+            Arquitetura
+            <input id="hw-arch" type="text" value="x86_64" />
+          </label>
+          <label>
+            Firmware UEFI
+            <select id="hw-uefi">
+              <option value="true">UEFI</option>
+              <option value="false">BIOS/legacy</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="btn-run-validate" class="primary">Executar Validação</button>
+          <button id="btn-preset-763" class="secondary">Testar caso 7.63 GB RAM (v1.x bug)</button>
+        </div>
+      </div>
+
+      <div id="validate-output" class="card hidden">
+        <h2>Resultado</h2>
+        <div id="validate-verdict" class="verdict-bar"></div>
+        <div class="subtabs">
+          <button class="tab-btn active" data-out="table">Checks</button>
+          <button class="tab-btn" data-out="human">Saída Humana</button>
+          <button class="tab-btn" data-out="json">JSON Schema 2.0</button>
+          <button class="tab-btn" data-out="tf">Terraform External</button>
+        </div>
+        <div id="out-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Check</th>
+                <th>Severidade</th>
+                <th>Valor</th>
+                <th>Exigido</th>
+                <th>Mensagem</th>
+              </tr>
+            </thead>
+            <tbody id="checks-tbody"></tbody>
+          </table>
+          <div id="recommendations-box" style="margin-top: 14px;"></div>
+        </div>
+        <pre id="out-human" class="hidden"></pre>
+        <pre id="out-json" class="hidden"></pre>
+        <pre id="out-tf" class="hidden"></pre>
+      </div>
+    </section>
+
+    <section id="tab-simulate" class="panel">
+      <div class="card">
+        <h2>Simulação Determinística em Massa</h2>
+        <p class="muted">Perfis: bom (55%), medio (25%), baixo (15%), critico (5%) executados no motor bare-metal.</p>
+        <div class="grid-form">
+          <label>
+            Quantidade de PCs (--pcs)
+            <input id="sim-pcs" type="number" min="1" max="5000" value="100" />
+          </label>
+          <label>
+            Semente (--seed)
+            <input id="sim-seed" type="number" value="42" />
+          </label>
+          <label>
+            RAM mínima (GB)
+            <input id="sim-ram" type="number" step="0.5" min="0" value="8" />
+          </label>
+          <label>
+            Disco mínimo (GB)
+            <input id="sim-disk" type="number" step="1" min="0" value="20" />
+          </label>
+          <label>
+            CPU mínima (núcleos)
+            <input id="sim-cpu" type="number" step="1" min="0" value="2" />
+          </label>
+        </div>
+        <button id="btn-run-sim" class="primary">Executar Simulação</button>
+      </div>
+
+      <div id="sim-output" class="card hidden">
+        <h2>Resumo da Simulação</h2>
+        <div id="sim-verdict" class="verdict-bar"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Perfil</th>
+              <th>Resultado</th>
+              <th>Score</th>
+              <th>RAM</th>
+              <th>CPU</th>
+              <th>Disco</th>
+              <th>Falhas</th>
+            </tr>
+          </thead>
+          <tbody id="sim-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-reports" class="panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">Relatórios Armazenados na Sessão</h2>
+          <button id="btn-refresh-reports" class="secondary">Atualizar</button>
+        </div>
+        <p class="muted">Inclui validações locais e relatórios enviados via <code>POST /validation</code>.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Origem</th>
+              <th>Modo</th>
+              <th>Status</th>
+              <th>Válido</th>
+              <th>Score</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="reports-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

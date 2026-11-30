@@ -1,0 +1,85 @@
+name: ISO (SystemRescue remasterizado)
+
+on:
+  workflow_dispatch:
+    inputs:
+      systemrescue_version:
+        description: "Versão do SystemRescue"
+        required: true
+        default: "13.03"
+      systemrescue_sha256:
+        description: "SHA256 do ISO oficial (obrigatório)"
+        required: true
+        default: "b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891"
+      release_tag:
+        description: "Tag de release para anexar o ISO (opcional)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    name: Construir ISO
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          python -m pip install -r requirements-dev.txt
+
+      - name: Build do binário
+        run: bash scripts/build_release.sh --skip-tests --no-archive
+
+      - name: Baixar ISO oficial
+        env:
+          SR_VERSION: ${{ inputs.systemrescue_version }}
+        run: |
+          mkdir -p build/iso-work
+          curl --fail --location --proto '=https' --tlsv1.2 \
+            -o "build/iso-work/systemrescue-${SR_VERSION}-amd64.iso" \
+            "https://fastly-cdn.system-rescue.org/releases/${SR_VERSION}/systemrescue-${SR_VERSION}-amd64.iso"
+
+      - name: Remasterizar
+        env:
+          SR_VERSION: ${{ inputs.systemrescue_version }}
+          SR_SHA256: ${{ inputs.systemrescue_sha256 }}
+        run: |
+          bash scripts/build_iso.sh \
+            --iso "build/iso-work/systemrescue-${SR_VERSION}-amd64.iso" \
+            --iso-sha256 "$SR_SHA256" \
+            --work-dir build/iso-work \
+            --skip-build \
+            --output "dist/validate-preinstall-systemrescue-${SR_VERSION}-amd64.iso"
+
+      - name: Gerar checksums
+        run: sha256sum dist/*.iso > dist/SHA256SUMS
+
+      - name: Upload do artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: validate-preinstall-iso
+          path: |
+            dist/*.iso
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Anexar ao release
+        if: inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: |
+            dist/*.iso
+            dist/SHA256SUMS

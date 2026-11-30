@@ -1,0 +1,17 @@
+---
+# Configuração do SystemRescue para o ISO de validação.
+# Carregada automaticamente a partir de /sysrescue.d/ no boot.
+global:
+    # Verifica a integridade do ISO no boot (defesa em profundidade).
+    checksum: true
+    # Não copia o sistema inteiro para RAM: o validador é leve e isso
+    # reduz o tempo de boot em máquinas com pouca memória.
+    copytoram: false
+
+autorun:
+    # Mantém o resultado visível até o operador pressionar Enter.
+    # Em automação, use validator.poweroff=1 no kernel cmdline.
+    ar_nowait: false
+    # Uma falha de autorun não deve impedir o acesso ao shell de resgate.
+    ar_ignorefail: true
+    ar_suffixes: "0"

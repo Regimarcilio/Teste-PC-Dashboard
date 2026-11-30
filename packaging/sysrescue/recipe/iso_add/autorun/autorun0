@@ -1,0 +1,123 @@
+#!/bin/sh
+# ============================================================
+# Autorun do validador em SystemRescue (executado no boot).
+#
+# O binário e o checksum são instalados em /opt/validator via SRM
+# (build_into_srm).  Parâmetros opcionais no kernel cmdline:
+#
+#   validator.min_ram=8      RAM mínima em GB
+#   validator.min_disk=20    disco mínimo em GB
+#   validator.min_cpu=2      núcleos físicos mínimos
+#   validator.api=https://...  envia o JSON para <api>/validation
+#   validator.allow_http=1   permite http:// (somente laboratório)
+#   validator.poweroff=1     desliga ao final (automação)
+#
+# Sem validator.poweroff, o SystemRescue aguarda Enter (ar_nowait=false).
+# ============================================================
+set -u
+
+BIN="/opt/validator/validate-preinstall"
+SHA_FILE="/opt/validator/validate-preinstall.sha256"
+REPORT="/var/log/validate-preinstall.json"
+LOG="/var/log/validate-preinstall.log"
+
+cmdline_get() {
+    _key="$1"
+    _value=""
+    for _token in $(cat /proc/cmdline 2>/dev/null); do
+        case "$_token" in
+            "$_key"=*) _value="${_token#*=}" ;;
+        esac
+    done
+    printf '%s' "$_value"
+}
+
+is_number() {
+    case "$1" in
+        ''|*[!0-9.]*|*.*.*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+API_URL="$(cmdline_get validator.api)"
+ALLOW_HTTP="$(cmdline_get validator.allow_http)"
+POWEROFF="$(cmdline_get validator.poweroff)"
+MIN_RAM="$(cmdline_get validator.min_ram)"
+MIN_DISK="$(cmdline_get validator.min_disk)"
+MIN_CPU="$(cmdline_get validator.min_cpu)"
+
+MIN_RAM="${MIN_RAM:-8}"
+MIN_DISK="${MIN_DISK:-20}"
+MIN_CPU="${MIN_CPU:-2}"
+POWEROFF="${POWEROFF:-0}"
+
+if ! is_number "$MIN_RAM" || ! is_number "$MIN_DISK"; then
+    echo "ERRO: validator.min_ram/min_disk inválidos" >&2
+    exit 1
+fi
+case "$MIN_CPU" in
+    ''|*[!0-9]*) echo "ERRO: validator.min_cpu inválido" >&2; exit 1 ;;
+esac
+
+if [ ! -x "$BIN" ]; then
+    echo "ERRO: validador não encontrado em $BIN" >&2
+    exit 1
+fi
+
+# Integridade antes de executar (o ISO é verificado no boot com checksum=true,
+# mas o binário é conferido novamente por defesa em profundidade).
+if [ -f "$SHA_FILE" ]; then
+    if ! ( cd /opt/validator && sha256sum -c --status validate-preinstall.sha256 ); then
+        echo "ERRO: SHA256 do validador não confere; execução abortada." >&2
+        exit 1
+    fi
+else
+    echo "AVISO: checksum ausente; continuando apenas porque o ISO foi verificado." >&2
+fi
+
+{
+    echo "=== validate-preinstall $(date -u +%FT%TZ) ==="
+    "$BIN" --mode baremetal --format human --save "$REPORT" \
+        --min-ram "$MIN_RAM" --min-disk "$MIN_DISK" --min-cpu "$MIN_CPU"
+    RC=$?
+    echo "exit_code=$RC"
+} 2>&1 | tee "$LOG"
+
+RC="$(sed -n 's/^exit_code=//p' "$LOG" | tail -n 1)"
+RC="${RC:-1}"
+
+if [ -n "$API_URL" ] && [ -f "$REPORT" ]; then
+    case "$API_URL" in
+        https://*) : ;;
+        http://*)
+            if [ "$ALLOW_HTTP" != "1" ]; then
+                echo "AVISO: upload http:// recusado (use validator.allow_http=1 em laboratório)." >&2
+                API_URL=""
+            fi
+            ;;
+        *)
+            echo "AVISO: validator.api inválida; upload ignorado." >&2
+            API_URL=""
+            ;;
+    esac
+fi
+
+if [ -n "$API_URL" ] && command -v curl >/dev/null 2>&1; then
+    if curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 30 \
+        -H 'Content-Type: application/json' \
+        --data-binary "@$REPORT" "${API_URL%/}/validation" >/dev/null; then
+        echo "Relatório enviado para $API_URL"
+    else
+        echo "AVISO: falha ao enviar o relatório para $API_URL" >&2
+    fi
+fi
+
+echo "Relatório: $REPORT"
+echo "Log:       $LOG"
+
+if [ "$POWEROFF" = "1" ]; then
+    sync
+    poweroff -f
+fi
+
+exit "$RC"

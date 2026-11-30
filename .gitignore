@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.Python
+.venv/
+venv/
+
+# Testes e cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Ferramentas
+.ruff_cache/
+.mypy_cache/
+.bandit/
+
+# Build (PyInstaller / wheel)
+build/
+dist/
+
+# Artefatos de execução
+validation_report.json
+report.json
+terraform_validation_report.json
+mass_validation_results.json
+simulation_results.json
+*.log
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+terraform.tfvars
+!terraform/terraform.tfvars.example
+
+# ISO / imagens
+*.iso
+*.iso.sha256
+*.img
+
+# IDE / SO
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
